@@ -56,7 +56,7 @@ gpuIt.each([false, true])(
   },
 );
 
-it("places a nested SVG's unavailable status in the visible HTML host", async () => {
+it("renders a nested SVG without a WebGPU adapter", async () => {
   if ("gpu" in navigator) {
     vi.spyOn(navigator, "gpu", "get").mockReturnValue(
       undefined as unknown as GPU,
@@ -64,12 +64,12 @@ it("places a nested SVG's unavailable status in the visible HTML host", async ()
   }
   const { host } = fixture(true);
   await expect
-    .poll(() => host.querySelectorAll('[role="status"]').length)
-    .toBe(1);
-  const status = host.querySelector<HTMLElement>('[role="status"]')!;
-  expect(status.parentElement).toBe(host);
-  expect(status.getBoundingClientRect().width).toBeGreaterThan(0);
-  expect(status.getBoundingClientRect().height).toBeGreaterThan(0);
+    .poll(() => host.querySelector("canvas")?.dataset.chartGpu)
+    .toBe("fallback");
+  expect(host.querySelector('[role="status"]')).toBeNull();
+  for (const mark of host.querySelectorAll("[data-chart-gpu-mark]")) {
+    expect(getComputedStyle(mark).filter).toBe("none");
+  }
 });
 
 gpuIt.each(["none", "xMidYMid meet", "xMidYMid slice"])(

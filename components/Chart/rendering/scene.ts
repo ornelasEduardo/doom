@@ -14,6 +14,7 @@ import { createGpuVector, type VectorShape } from "./gpu-vector";
 import styles from "./scene.module.scss";
 import { createSceneLayers, type PaintPlacement } from "./scene-layers";
 import { createScenePresentation } from "./scene-presentation";
+import { createSvgFallback } from "./svg-fallback";
 import type { VectorContour } from "./vector-path";
 import { acquireWebGpuSurface, type GpuTarget } from "./webgpu-surface";
 
@@ -40,14 +41,6 @@ const scenes = new WeakMap<
   ReturnType<typeof createSceneLayers>
 >();
 
-const unavailableScenes = new WeakMap<
-  SVGSVGElement,
-  {
-    node: HTMLDivElement;
-    canvases: Set<HTMLCanvasElement>;
-  }
->();
-
 function createPaintScene(svg: SVGSVGElement, placement?: PaintPlacement) {
   const canvas = placement?.canvas ?? document.createElement("canvas");
   canvas.className = styles.canvas;
@@ -70,35 +63,12 @@ function createPaintScene(svg: SVGSVGElement, placement?: PaintPlacement) {
     ? createScenePresentation(svg, placement)
     : undefined;
   let recoveryAttempted = false;
-  const clearUnavailable = () => {
-    const state = unavailableScenes.get(svg);
-    if (!state) {
-      return;
-    }
-    state.canvases.delete(canvas);
-    if (!state.canvases.size) {
-      state.node.remove();
-      unavailableScenes.delete(svg);
-    }
-  };
+  const fallback = createSvgFallback();
+  const clearUnavailable = () => fallback.clear();
   const unavailable = () => {
-    canvas.dataset.chartGpu = "unavailable";
-    let state = unavailableScenes.get(svg);
-    if (!state) {
-      const node = document.createElement("div");
-      node.className = styles.status;
-      node.setAttribute("role", "status");
-      node.textContent =
-        "GPU rendering is unavailable. Chart data remains accessible with the keyboard.";
-      let host = svg.parentElement;
-      while (host instanceof SVGElement) {
-        host = host.parentElement;
-      }
-      host?.append(node);
-      state = { node, canvases: new Set() };
-      unavailableScenes.set(svg, state);
-    }
-    state.canvases.add(canvas);
+    canvas.dataset.chartGpu = "fallback";
+    canvas.style.visibility = "hidden";
+    fallback.draw(marks);
   };
   function brightness(css: CSSStyleDeclaration) {
     // Built-in bar themes use brightness()/none. Read their independent paint
@@ -454,6 +424,7 @@ function createPaintScene(svg: SVGSVGElement, placement?: PaintPlacement) {
         unavailable();
         return;
       }
+      fallback.clear();
       surface.beginFrame(w, h);
       vector.draw([], { width, height, ratio });
       compositor ??= createGpuCompositor(surface);
@@ -808,7 +779,7 @@ function createPaintScene(svg: SVGSVGElement, placement?: PaintPlacement) {
     if (
       records.some(({ target, removedNodes, addedNodes, type }) => {
         const generated =
-          "[data-chart-gpu-layer], [data-chart-gpu-presentation]";
+          "[data-chart-gpu-layer], [data-chart-gpu-presentation], [data-chart-svg-fallback]";
         if (!(target instanceof Element) || target.closest(generated)) {
           return false;
         }

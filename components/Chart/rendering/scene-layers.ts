@@ -1,7 +1,8 @@
 import type { GpuMark } from "./scene";
 
 const namespace = "http://www.w3.org/2000/svg";
-const generated = "[data-chart-gpu-layer], [data-chart-gpu-presentation]";
+const generated =
+  "[data-chart-gpu-layer], [data-chart-gpu-presentation], [data-chart-svg-fallback]";
 export interface PaintScene {
   register: (node: SVGGraphicsElement, mark: GpuMark) => () => void;
   dispose: () => void;
