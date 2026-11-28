@@ -160,3 +160,32 @@ it("paints compact scatter points, updates emphasis, and removes generated geome
   expect(group.style.opacity).toBe("");
   host.remove();
 });
+
+it("keeps a changed area color and restores the latest declaration on cleanup", async () => {
+  noAdapter();
+  const host = document.createElement("div");
+  host.innerHTML =
+    '<svg width="100" height="100"><path data-chart-gpu-mark="path" d="M10 10L90 10L90 90Z" style="fill: red"/></svg>';
+  document.body.append(host);
+  const path = host.querySelector("path")!;
+  const release = registerGpuMark(path, {
+    kind: "path",
+    contours: [],
+    gradient: { startOpacity: 0.4, endOpacity: 0 },
+  });
+  try {
+    await expect
+      .poll(() => host.querySelector("stop")?.style.stopColor)
+      .toBe("red");
+    path.style.fill = "blue";
+    await expect
+      .poll(() => host.querySelector("stop")?.style.stopColor)
+      .toBe("blue");
+  } finally {
+    release();
+    await Promise.resolve();
+  }
+  expect(path.style.fill).toBe("blue");
+  expect(host.querySelector("linearGradient")).toBeNull();
+  host.remove();
+});

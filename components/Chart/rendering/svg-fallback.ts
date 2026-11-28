@@ -27,9 +27,9 @@ export function createSvgFallback() {
         const priority = node.style.getPropertyPriority(property);
         node.style.setProperty(property, "var(--chart-gpu-color-filter, none)");
         const children: SVGElement[] = [];
-        const oldFill = node.style.fill;
+        let oldFill = node.style.fill;
         const oldFillPriority = node.style.getPropertyPriority("fill");
-        const oldOpacity = node.style.opacity;
+        let oldOpacity = node.style.opacity;
         const oldOpacityPriority = node.style.getPropertyPriority("opacity");
         let update = () => {};
         if (mark.kind === "path" && mark.gradient) {
@@ -61,12 +61,27 @@ export function createSvgFallback() {
           defs.append(gradient);
           node.parentNode?.insertBefore(defs, node);
           children.push(defs);
-          node.style.fill = `url("#${gradient.id}")`;
+          const reference = `url("#${gradient.id}")`;
+          node.style.fill = reference;
+          update = () => {
+            // React can update a series color without replacing its geometry.
+            if (node.style.fill !== reference) {
+              oldFill = node.style.fill;
+              const nextColor =
+                oldFill ||
+                node.getAttribute("fill") ||
+                getComputedStyle(node).fill;
+              for (const stop of gradient.children) {
+                (stop as SVGStopElement).style.stopColor = nextColor;
+              }
+              node.style.fill = reference;
+            }
+          };
         }
         // Dense scatter has a selector proxy instead of individual SVG marks.
         // Materialize its geometry only on devices without a working GPU.
         if (mark.kind === "cloud") {
-          const baseline = Number(getComputedStyle(node).opacity);
+          let baseline = Number(getComputedStyle(node).opacity);
           const group = document.createElementNS(namespace, "g");
           const points = new Map<number, SVGCircleElement>();
           node.style.opacity = "1";
@@ -90,6 +105,11 @@ export function createSvgFallback() {
           node.append(group);
           children.push(group);
           update = () => {
+            if (node.style.opacity !== "1") {
+              oldOpacity = node.style.opacity;
+              baseline = Number(getComputedStyle(node).opacity);
+              node.style.opacity = "1";
+            }
             const emphasis = readGpuEmphasis(
               node,
               mark.seriesId,
