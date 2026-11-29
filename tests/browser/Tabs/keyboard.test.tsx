@@ -1,15 +1,18 @@
 import "../../../styles/globals.scss";
+
 import { cleanup, render, screen } from "@testing-library/react";
 import React from "react";
 import { afterEach, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
+
 import {
   Tabs,
-  TabsList,
-  TabsTrigger,
   TabsBody,
   TabsContent,
+  TabsList,
+  TabsTrigger,
 } from "../../../components/Tabs/Tabs";
+
 afterEach(cleanup);
 it.each(["automatic", "manual"] as const)(
   "%s keyboard activation works in the browser",
@@ -18,7 +21,7 @@ it.each(["automatic", "manual"] as const)(
       <Tabs defaultValue="chart">
         <TabsList activationMode={mode}>
           <TabsTrigger value="chart">Chart</TabsTrigger>
-          <TabsTrigger value="disabled" disabled>
+          <TabsTrigger disabled value="disabled">
             Unavailable
           </TabsTrigger>
           <TabsTrigger value="records">Records</TabsTrigger>

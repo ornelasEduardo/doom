@@ -102,7 +102,7 @@ describe("Tabs keyboard navigation", () => {
       <Tabs defaultValue="first">
         <TabsList {...props}>
           <TabsTrigger value="first">First</TabsTrigger>
-          <TabsTrigger value="disabled" disabled>
+          <TabsTrigger disabled value="disabled">
             Disabled
           </TabsTrigger>
           <TabsTrigger value="last">Last</TabsTrigger>

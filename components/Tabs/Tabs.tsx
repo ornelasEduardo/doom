@@ -101,14 +101,17 @@ export function TabsList({
           event.altKey ||
           event.ctrlKey ||
           event.metaKey
-        )
+        ) {
           return;
+        }
         const list = event.currentTarget;
         const target =
           event.target instanceof Element
             ? event.target.closest<HTMLElement>('[role="tab"]')
             : null;
-        if (!target || target.closest('[role="tablist"]') !== list) return;
+        if (!target || target.closest('[role="tablist"]') !== list) {
+          return;
+        }
         const tabs = Array.from(
           list.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
         ).filter(
@@ -119,7 +122,9 @@ export function TabsList({
             !tab.closest("[hidden],[inert]"),
         );
         const index = tabs.indexOf(target as HTMLButtonElement);
-        if (index < 0) return;
+        if (index < 0) {
+          return;
+        }
         const vertical = list.getAttribute("aria-orientation") === "vertical";
         const rtl = getComputedStyle(list).direction === "rtl";
         const forward = vertical
@@ -142,10 +147,14 @@ export function TabsList({
                 : event.key === backward
                   ? (index + tabs.length - 1) % tabs.length
                   : -1;
-        if (next < 0) return;
+        if (next < 0) {
+          return;
+        }
         event.preventDefault();
         tabs[next].focus();
-        if (activationMode === "automatic") tabs[next].click();
+        if (activationMode === "automatic") {
+          tabs[next].click();
+        }
       }}
     >
       {children}
