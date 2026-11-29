@@ -66,6 +66,28 @@ export function Tabs({
   );
 }
 
+// CSS-hidden tabs and controls disabled by a fieldset cannot receive focus.
+function canNavigateTo(tab: HTMLButtonElement) {
+  if (
+    tab.matches(":disabled") ||
+    tab.getAttribute("aria-disabled") === "true" ||
+    tab.closest("[hidden],[inert]") ||
+    ["hidden", "collapse"].includes(getComputedStyle(tab).visibility)
+  ) {
+    return false;
+  }
+  for (
+    let ancestor: Element | null = tab;
+    ancestor;
+    ancestor = ancestor.parentElement
+  ) {
+    if (getComputedStyle(ancestor).display === "none") {
+      return false;
+    }
+  }
+  return true;
+}
+
 interface TabsListProps extends React.HTMLAttributes<HTMLDivElement> {
   classNames?: ThemeClassNames<"Tabs">;
   children: React.ReactNode;
@@ -100,7 +122,16 @@ export function TabsList({
           event.defaultPrevented ||
           event.altKey ||
           event.ctrlKey ||
-          event.metaKey
+          event.metaKey ||
+          event.shiftKey ||
+          ![
+            "Home",
+            "End",
+            "ArrowLeft",
+            "ArrowRight",
+            "ArrowUp",
+            "ArrowDown",
+          ].includes(event.key)
         ) {
           return;
         }
@@ -116,10 +147,7 @@ export function TabsList({
           list.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
         ).filter(
           (tab) =>
-            tab.closest('[role="tablist"]') === list &&
-            !tab.disabled &&
-            tab.getAttribute("aria-disabled") !== "true" &&
-            !tab.closest("[hidden],[inert]"),
+            tab.closest('[role="tablist"]') === list && canNavigateTo(tab),
         );
         const index = tabs.indexOf(target as HTMLButtonElement);
         if (index < 0) {
@@ -152,7 +180,10 @@ export function TabsList({
         }
         event.preventDefault();
         tabs[next].focus();
-        if (activationMode === "automatic") {
+        if (
+          activationMode === "automatic" &&
+          list.ownerDocument.activeElement === tabs[next]
+        ) {
           tabs[next].click();
         }
       }}
@@ -203,8 +234,17 @@ export function TabsTrigger({
       tabIndex={isActive ? 0 : -1}
       type="button"
       onClick={(e) => {
-        context.setActiveTab(value);
+        if (
+          props["aria-disabled"] === true ||
+          props["aria-disabled"] === "true"
+        ) {
+          e.preventDefault();
+          return;
+        }
         onClick?.(e);
+        if (!e.defaultPrevented) {
+          context.setActiveTab(value);
+        }
       }}
       {...props}
     >

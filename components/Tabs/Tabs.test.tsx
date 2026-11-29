@@ -164,3 +164,47 @@ describe("Tabs keyboard navigation", () => {
     expect(screen.getByRole("tab", { name: "Last" })).toHaveFocus();
   });
 });
+
+describe("Tabs activation guards", () => {
+  it("lets a consumer cancel selection before the active value changes", () => {
+    const change = vi.fn();
+    render(
+      <Tabs defaultValue="first" onValueChange={change}>
+        <TabsList>
+          <TabsTrigger value="first">First</TabsTrigger>
+          <TabsTrigger
+            value="cancelled"
+            onClick={(event) => event.preventDefault()}
+          >
+            Cancelled
+          </TabsTrigger>
+          <TabsTrigger aria-disabled="true" value="unavailable">
+            Unavailable
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Cancelled" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Unavailable" }));
+    expect(change).not.toHaveBeenCalled();
+    expect(screen.getByRole("tab", { name: "First" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+  it("distinguishes RTL direction with three enabled tabs", () => {
+    render(
+      <Tabs defaultValue="first">
+        <TabsList style={{ direction: "rtl" }}>
+          <TabsTrigger value="first">First</TabsTrigger>
+          <TabsTrigger value="middle">Middle</TabsTrigger>
+          <TabsTrigger value="last">Last</TabsTrigger>
+        </TabsList>
+      </Tabs>,
+    );
+    const first = screen.getByRole("tab", { name: "First" });
+    first.focus();
+    fireEvent.keyDown(first, { key: "ArrowLeft" });
+    expect(screen.getByRole("tab", { name: "Middle" })).toHaveFocus();
+  });
+});

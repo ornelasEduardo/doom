@@ -47,3 +47,28 @@ it.each(["automatic", "manual"] as const)(
     expect(document.activeElement).toBe(chart);
   },
 );
+
+it("skips CSS-hidden tabs and disabled fieldsets without activating them", async () => {
+  render(
+    <Tabs defaultValue="first">
+      <TabsList>
+        <TabsTrigger value="first">First</TabsTrigger>
+        <span style={{ display: "none" }}>
+          <TabsTrigger value="hidden">Hidden</TabsTrigger>
+        </span>
+        <TabsTrigger style={{ visibility: "hidden" }} value="invisible">
+          Invisible
+        </TabsTrigger>
+        <fieldset disabled>
+          <TabsTrigger value="disabled">Disabled by fieldset</TabsTrigger>
+        </fieldset>
+        <TabsTrigger value="last">Last</TabsTrigger>
+      </TabsList>
+    </Tabs>,
+  );
+  await userEvent.click(screen.getByRole("tab", { name: "First" }));
+  await userEvent.keyboard("{ArrowRight}");
+  const last = screen.getByRole("tab", { name: "Last" });
+  expect(document.activeElement).toBe(last);
+  expect(last.getAttribute("aria-selected")).toBe("true");
+});
