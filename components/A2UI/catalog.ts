@@ -738,6 +738,13 @@ export const componentCatalog: ComponentDescriptor[] = [
     description: "Container for tab triggers",
     props: [
       {
+        name: "activationMode",
+        type: '"automatic" | "manual"',
+        description:
+          "Whether arrow-key focus selects the tab or waits for Enter/Space.",
+        default: "automatic",
+      },
+      {
         name: "children",
         type: "A2UIChildRef",
         description: "tabs-trigger children",
