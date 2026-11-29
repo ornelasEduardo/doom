@@ -188,7 +188,7 @@ gpuIt("batches adjacent scatter marks into one GPU draw", async () => {
   }
 });
 
-it("announces unavailable GPU rendering rather than silently showing a blank chart", async () => {
+it("renders SVG when a WebGPU canvas cannot be created", async () => {
   const original = HTMLCanvasElement.prototype.getContext;
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
     function (this: HTMLCanvasElement, ...args: Parameters<typeof original>) {
@@ -200,13 +200,15 @@ it("announces unavailable GPU rendering rather than silently showing a blank cha
   );
   const view = render(<Fixture type="bar" />);
   await expect
-    .poll(() =>
-      view
-        .queryAllByRole("status")
-        .map((node) => node.textContent)
-        .join(" "),
+    .poll(
+      () =>
+        view.container.querySelector<HTMLCanvasElement>("[data-chart-gpu]")
+          ?.dataset.chartGpu,
     )
-    .toContain("GPU rendering is unavailable");
+    .toBe("fallback");
+  expect(view.container.textContent).not.toContain(
+    "GPU rendering is unavailable",
+  );
   view.container.querySelector<HTMLElement>("[data-chart-container]")!.focus();
   await userEvent.keyboard("{ArrowRight}");
   await expect

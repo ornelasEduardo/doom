@@ -66,10 +66,34 @@ export function Tabs({
   );
 }
 
+// CSS-hidden tabs and controls disabled by a fieldset cannot receive focus.
+function canNavigateTo(tab: HTMLButtonElement) {
+  if (
+    tab.matches(":disabled") ||
+    tab.getAttribute("aria-disabled") === "true" ||
+    tab.closest("[hidden],[inert]") ||
+    ["hidden", "collapse"].includes(getComputedStyle(tab).visibility)
+  ) {
+    return false;
+  }
+  for (
+    let ancestor: Element | null = tab;
+    ancestor;
+    ancestor = ancestor.parentElement
+  ) {
+    if (getComputedStyle(ancestor).display === "none") {
+      return false;
+    }
+  }
+  return true;
+}
+
 interface TabsListProps extends React.HTMLAttributes<HTMLDivElement> {
   classNames?: ThemeClassNames<"Tabs">;
   children: React.ReactNode;
   align?: "left" | "right";
+  /** Manual activation is useful for expensive or substantially different panels. */
+  activationMode?: "automatic" | "manual";
 }
 
 export function TabsList({
@@ -77,6 +101,8 @@ export function TabsList({
   children,
   className,
   align = "left",
+  activationMode = "automatic",
+  onKeyDown,
   ...props
 }: TabsListProps) {
   const doomPart = useThemeParts("Tabs", classNames, {});
@@ -90,6 +116,77 @@ export function TabsList({
       })}
       role="tablist"
       {...props}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (
+          event.defaultPrevented ||
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          ![
+            "Home",
+            "End",
+            "ArrowLeft",
+            "ArrowRight",
+            "ArrowUp",
+            "ArrowDown",
+          ].includes(event.key)
+        ) {
+          return;
+        }
+        const list = event.currentTarget;
+        const target =
+          event.target instanceof Element
+            ? event.target.closest<HTMLElement>('[role="tab"]')
+            : null;
+        if (!target || target.closest('[role="tablist"]') !== list) {
+          return;
+        }
+        const tabs = Array.from(
+          list.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+        ).filter(
+          (tab) =>
+            tab.closest('[role="tablist"]') === list && canNavigateTo(tab),
+        );
+        const index = tabs.indexOf(target as HTMLButtonElement);
+        if (index < 0) {
+          return;
+        }
+        const vertical = list.getAttribute("aria-orientation") === "vertical";
+        const rtl = getComputedStyle(list).direction === "rtl";
+        const forward = vertical
+          ? "ArrowDown"
+          : rtl
+            ? "ArrowLeft"
+            : "ArrowRight";
+        const backward = vertical
+          ? "ArrowUp"
+          : rtl
+            ? "ArrowRight"
+            : "ArrowLeft";
+        const next =
+          event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? tabs.length - 1
+              : event.key === forward
+                ? (index + 1) % tabs.length
+                : event.key === backward
+                  ? (index + tabs.length - 1) % tabs.length
+                  : -1;
+        if (next < 0) {
+          return;
+        }
+        event.preventDefault();
+        tabs[next].focus();
+        if (
+          activationMode === "automatic" &&
+          list.ownerDocument.activeElement === tabs[next]
+        ) {
+          tabs[next].click();
+        }
+      }}
     >
       {children}
     </div>
@@ -137,8 +234,17 @@ export function TabsTrigger({
       tabIndex={isActive ? 0 : -1}
       type="button"
       onClick={(e) => {
-        context.setActiveTab(value);
+        if (
+          props["aria-disabled"] === true ||
+          props["aria-disabled"] === "true"
+        ) {
+          e.preventDefault();
+          return;
+        }
         onClick?.(e);
+        if (!e.defaultPrevented) {
+          context.setActiveTab(value);
+        }
       }}
       {...props}
     >

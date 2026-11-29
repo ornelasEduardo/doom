@@ -123,7 +123,7 @@ gpuIt(
   },
 );
 
-it("announces unavailable rendering once for a chart with multiple GPU layers", async () => {
+it("renders mixed SVG marks without a GPU adapter", async () => {
   if ("gpu" in navigator) {
     vi.spyOn(navigator, "gpu", "get").mockReturnValue(
       undefined as unknown as GPU,
@@ -135,12 +135,13 @@ it("announces unavailable rendering once for a chart with multiple GPU layers", 
     <circle data-chart-gpu-mark="point" cx="60" cy="40" r="10" fill="blue" />
   `);
   await expect
-    .poll(() => host.querySelectorAll('[data-chart-gpu="unavailable"]').length)
+    .poll(() => host.querySelectorAll('[data-chart-gpu="fallback"]').length)
     .toBe(2);
-  expect(host.querySelectorAll('[role="status"]')).toHaveLength(1);
-  expect(host.querySelector('[role="status"]')?.textContent).toContain(
-    "GPU rendering is unavailable",
-  );
+  expect(host.querySelectorAll('[role="status"]')).toHaveLength(0);
+  const box = host.querySelector("svg")!.getBoundingClientRect();
+  expect(await compositedPixel(box.x + 60, box.y + 40)).toEqual([
+    0, 0, 255, 255,
+  ]);
 });
 
 gpuIt.each([false, true])(

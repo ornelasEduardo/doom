@@ -3,17 +3,6 @@
     position: relative;
   }
 
-  .status {
-    position: absolute;
-    inset: var(--space-4);
-    padding: var(--space-3);
-    background: var(--background);
-    color: var(--foreground);
-    border: var(--surface-border-width) solid var(--card-border);
-    height: fit-content;
-    pointer-events: none;
-  }
-
   .canvas {
     position: absolute;
     inset: 0;

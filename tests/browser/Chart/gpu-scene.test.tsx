@@ -127,7 +127,7 @@ gpuIt(
       const old = surface.device;
       old.destroy();
       await old.lost;
-      await expect.poll(() => canvas.dataset.chartGpu).toBe("unavailable");
+      await expect.poll(() => canvas.dataset.chartGpu).toBe("fallback");
       surface.recover();
       await surface.ready;
       expect(surface.available).toBe(false);

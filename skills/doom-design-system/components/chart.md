@@ -737,20 +737,19 @@ use an image of the GPU-rendered frame for presentation, preserving native effec
 and their coordinate systems.
 That uncommon path requires `data:` images to be permitted by the application's
 Content Security Policy and includes GPU readback; ordinary charts do not use it.
-A secure context (HTTPS or localhost) and an available WebGPU adapter are required. Device initialization is asynchronous; unavailable adapters produce an explicit status while retaining keyboard access. No WebGL fallback is bundled. Gridlines and axis strokes share that scene to preserve their order relative
+WebGPU acceleration requires a secure context (HTTPS or localhost) and an available adapter. When initialization or rendering fails, native SVG paints the chart with the same semantic marks and interactions. No WebGL dependency or browser flags are required. Gridlines and axis strokes share that scene to preserve their order relative
 to data marks.
 Chart composition, accessors, sensors, behaviors, tooltip
 payloads, and keyboard navigation keep the same public API. SVG remains the
 semantic and interaction overlay for axis labels, cursors, and mark hit targets; it does
-not paint the built-in marks. Custom `render` callbacks retain ownership of their
+not paint built-in marks while the GPU is active. Custom `render` callbacks retain ownership of their
 drawing surface. GPU marks update directly; invisible SVG hit targets do not
 animate between interaction states.
 
 Large scatter series use compact GPU buffers instead of a DOM element for each
 point. Ordinary marks retain semantic SVG identities for accessibility and
 selector-based behaviors. GPU resource ownership, device-loss recovery, and
-canvas cleanup are scoped to each chart. When a WebGPU adapter is unavailable, the chart
-announces the rendering failure while retaining keyboard access to the data.
+canvas cleanup are scoped to each chart. When a WebGPU adapter is unavailable, dense scatter geometry is materialized as SVG circles. This compatibility path costs more DOM memory than the compact GPU path; prefer bounded visible datasets for very large scatter plots.
 
 ## Theme parts
 

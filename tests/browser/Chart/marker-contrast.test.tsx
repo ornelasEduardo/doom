@@ -27,7 +27,7 @@ it("separates the active dense-scatter point with a non-intercepting contrast ri
   await expect
     .poll(() =>
       chart.querySelector(
-        '[data-chart-gpu="ready"], [data-chart-gpu="unavailable"]',
+        '[data-chart-gpu="ready"], [data-chart-gpu="fallback"]',
       ),
     )
     .not.toBeNull();

@@ -83,7 +83,7 @@ gpuIt(
     }
   },
 );
-it("reports unavailable rendering when WebGPU is absent and cleans up", async () => {
+it("renders SVG when WebGPU is absent and cleans up", async () => {
   const f = fixture();
   // Some engines omit the API entirely; exercise that native absence as-is.
   if ("gpu" in navigator) {
@@ -94,9 +94,10 @@ it("reports unavailable rendering when WebGPU is absent and cleans up", async ()
   f.point(45);
   try {
     await new Promise(requestAnimationFrame);
-    expect(f.host.querySelector('[role="status"]')?.textContent).toContain(
-      "GPU rendering is unavailable",
-    );
+    await expect
+      .poll(() => f.host.querySelector("canvas")?.dataset.chartGpu)
+      .toBe("fallback");
+    expect(f.host.querySelector('[role="status"]')).toBeNull();
   } finally {
     vi.restoreAllMocks();
     f.cleanup();
